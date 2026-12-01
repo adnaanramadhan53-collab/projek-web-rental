@@ -1,6 +1,8 @@
 {
     "version": 2,
     "framework": null,
+    "buildCommand": "echo Skipping Vite build",
+    "outputDirectory": "public",
     "functions": {
         "api/index.php": {
             "runtime": "vercel-php@0.7.4"
@@ -9,15 +11,15 @@
     "routes": [
         {
             "src": "/css/(.*)",
-            "dest": "/public/css/$1"
+            "dest": "/css/$1"
         },
         {
             "src": "/js/(.*)",
-            "dest": "/public/js/$1"
+            "dest": "/js/$1"
         },
         {
             "src": "/(favicon\\.ico|favicon\\.png|save-money\\.png|robots\\.txt)",
-            "dest": "/public/$1"
+            "dest": "/$1"
         },
         {
             "src": "/(.*)",
