@@ -1,0 +1,150 @@
+@import 'tailwindcss';
+
+/* Tailwind v4 mendeteksi sumber otomatis; ini memastikan kelas yang
+   ditulis di Blade, JS, dan peta kelas di Model ikut ter-generate. */
+@source '../views';
+@source '../js';
+@source '../../app/Models';
+
+/* ------------------------------------------------------------------
+ | Token tema — disalin apa adanya dari CSS prototipe asli (tema gelap)
+ | ------------------------------------------------------------------ */
+:root {
+    color-scheme: dark;
+
+    --background: #080c15;
+    --foreground: #f0f2f5;
+    --card: #0f1520;
+    --card-foreground: #f0f2f5;
+    --popover: #121824;
+    --popover-foreground: #f0f2f5;
+    --primary: #2987f8;
+    --primary-foreground: #fcfcfc;
+    --secondary: #1b222e;
+    --secondary-foreground: #f0f2f5;
+    --muted: #191f2b;
+    --muted-foreground: #989fab;
+    --accent: #1c2433;
+    --accent-foreground: #f0f2f5;
+    --destructive: #f45058;
+    --vip: #f1ba4b;
+    --vip-foreground: #1d1406;
+    --success: #3ec87d;
+    --warning: #fb9437;
+    --border: #ffffff17;
+    --input: #ffffff1f;
+    --ring: #2987f8;
+    --radius: 0.75rem;
+
+    --sidebar: #0b111a;
+    --sidebar-foreground: #f0f2f5;
+    --sidebar-primary: #2987f8;
+    --sidebar-primary-foreground: #fcfcfc;
+    --sidebar-accent: #181f2d;
+    --sidebar-accent-foreground: #f0f2f5;
+    --sidebar-border: #ffffff14;
+    --sidebar-ring: #2987f8;
+}
+
+@theme inline {
+    --color-background: var(--background);
+    --color-foreground: var(--foreground);
+    --color-card: var(--card);
+    --color-card-foreground: var(--card-foreground);
+    --color-popover: var(--popover);
+    --color-popover-foreground: var(--popover-foreground);
+    --color-primary: var(--primary);
+    --color-primary-foreground: var(--primary-foreground);
+    --color-secondary: var(--secondary);
+    --color-secondary-foreground: var(--secondary-foreground);
+    --color-muted: var(--muted);
+    --color-muted-foreground: var(--muted-foreground);
+    --color-accent: var(--accent);
+    --color-accent-foreground: var(--accent-foreground);
+    --color-destructive: var(--destructive);
+    --color-vip: var(--vip);
+    --color-vip-foreground: var(--vip-foreground);
+    --color-success: var(--success);
+    --color-warning: var(--warning);
+    --color-border: var(--border);
+    --color-input: var(--input);
+    --color-ring: var(--ring);
+    --color-sidebar: var(--sidebar);
+    --color-sidebar-foreground: var(--sidebar-foreground);
+    --color-sidebar-primary: var(--sidebar-primary);
+    --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+    --color-sidebar-accent: var(--sidebar-accent);
+    --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+    --color-sidebar-border: var(--sidebar-border);
+    --color-sidebar-ring: var(--sidebar-ring);
+
+    /* Skala radius prototipe: rounded-lg = --radius, rounded-xl = 1.4x */
+    --radius-sm: calc(var(--radius) * 0.6);
+    --radius-md: calc(var(--radius) * 0.8);
+    --radius-lg: var(--radius);
+    --radius-xl: calc(var(--radius) * 1.4);
+    --radius-2xl: calc(var(--radius) * 1.8);
+
+    --font-sans: 'Geist', 'Geist Fallback', ui-sans-serif, system-ui, sans-serif;
+    --font-mono: 'Geist Mono', 'Geist Mono Fallback', ui-monospace, SFMono-Regular, monospace;
+}
+
+@layer base {
+    *,
+    ::after,
+    ::before {
+        border-color: var(--border);
+    }
+
+    body {
+        @apply bg-background font-sans text-foreground antialiased;
+    }
+}
+
+/* ------------------------------------------------------------------
+ | Komponen kecil (menggantikan string kelas tombol shadcn yang panjang)
+ | ------------------------------------------------------------------ */
+@layer components {
+    .btn {
+        @apply inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-lg border border-transparent px-2.5 text-sm font-medium whitespace-nowrap transition-all outline-none select-none;
+        @apply focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50;
+        @apply active:translate-y-px disabled:pointer-events-none disabled:opacity-50;
+    }
+    .btn-primary {
+        @apply bg-primary text-primary-foreground hover:bg-primary/80;
+    }
+    .btn-outline {
+        @apply border-border bg-background hover:bg-muted hover:text-foreground;
+    }
+    .btn-ghost {
+        @apply hover:bg-muted hover:text-foreground;
+    }
+    .btn-danger {
+        @apply border-destructive/30 bg-destructive/10 text-destructive hover:bg-destructive/20;
+    }
+    .btn-lg {
+        @apply h-11 text-sm;
+    }
+
+    .input {
+        @apply h-11 w-full rounded-lg border border-input bg-card px-3 text-sm outline-none;
+        @apply focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/40;
+        @apply aria-invalid:border-destructive;
+    }
+
+    /* Hitung mundur sesi — warna ditentukan oleh data-state yang diatur JS */
+    .timer[data-state='running'] {
+        @apply bg-primary/15 text-primary;
+    }
+    .timer[data-state='warning'] {
+        @apply bg-warning/15 text-warning;
+    }
+    .timer[data-state='expired'] {
+        @apply bg-destructive/15 text-destructive;
+    }
+
+    /* Sorot kartu unit saat dibuka dari tautan "Buka unit" di notifikasi */
+    .unit-card:target {
+        @apply ring-2 ring-primary;
+    }
+}
