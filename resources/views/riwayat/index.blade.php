@@ -1,6 +1,6 @@
 {{--
     Riwayat Pendapatan — total pendapatan per hari, dikelompokkan per bulan.
-    Dari RiwayatController: $rows, $totalBulan, $totalSesi, $bulan, $bulanTersedia
+    Dari RiwayatController: $rows, $totalBulan, $totalSesi, $bulan, $bulanTersedia, $gsheetConfigured
 --}}
 @extends('layouts.app')
 
@@ -20,18 +20,48 @@
             </div>
         </div>
 
-        {{-- Filter bulan --}}
-        <form method="GET" action="{{ route('riwayat.index') }}">
-            <select name="bulan" onchange="this.form.submit()"
-                    class="input h-10 pr-8 [color-scheme:dark]">
-                @foreach ($bulanTersedia as $b)
-                    @php
-                        $label = \Carbon\Carbon::createFromFormat('Y-m', $b)->translatedFormat('F Y');
-                    @endphp
-                    <option value="{{ $b }}" @selected($b === $bulan)>{{ $label }}</option>
-                @endforeach
-            </select>
-        </form>
+        {{-- Filter bulan & sinkronisasi Google Sheets --}}
+        <div class="flex flex-wrap items-center gap-3">
+            <form method="GET" action="{{ route('riwayat.index') }}">
+                <select name="bulan" onchange="this.form.submit()"
+                        class="input h-10 pr-8 [color-scheme:dark]">
+                    @foreach ($bulanTersedia as $b)
+                        @php
+                            $label = \Carbon\Carbon::createFromFormat('Y-m', $b)->translatedFormat('F Y');
+                        @endphp
+                        <option value="{{ $b }}" @selected($b === $bulan)>{{ $label }}</option>
+                    @endforeach
+                </select>
+            </form>
+
+            <form method="POST" action="{{ route('riwayat.sync-sheets') }}">
+                @csrf
+                <input type="hidden" name="bulan" value="{{ $bulan }}">
+                <button type="submit" class="btn btn-outline" @disabled(! $gsheetConfigured || $rows->isEmpty())>
+                    <x-icon name="workflow" />
+                    Sinkronkan ke Sheets
+                </button>
+            </form>
+        </div>
+    </div>
+
+    {{-- Status Google Sheets otomatis --}}
+    <div class="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card px-5 py-3.5 text-sm">
+        <div class="flex items-start gap-3">
+            @if ($gsheetConfigured)
+                <x-icon name="circle-check" class="mt-0.5 size-4 shrink-0 text-success" />
+                <div>
+                    <p class="font-medium text-success">Sinkronisasi Google Sheets Otomatis Aktif</p>
+                    <p class="text-xs text-muted-foreground">Ringkasan harian otomatis diperbarui ke Google Sheets setiap ada sesi baru, perpanjangan, atau sesi selesai.</p>
+                </div>
+            @else
+                <x-icon name="info" class="mt-0.5 size-4 shrink-0 text-warning" />
+                <div>
+                    <p class="font-medium text-warning">Google Sheets Belum Terhubung</p>
+                    <p class="text-xs text-muted-foreground">Tambahkan <code class="font-mono">GSHEET_WEBHOOK_URL</code> di Environment Variables Vercel / <code class="font-mono">.env</code> agar ringkasan harian masuk otomatis.</p>
+                </div>
+            @endif
+        </div>
     </div>
 
     {{-- Kartu ringkasan bulan --}}

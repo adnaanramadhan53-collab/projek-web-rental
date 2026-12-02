@@ -9,6 +9,7 @@ use App\Models\Unit;
 use App\Models\User;
 use App\Services\SessionMonitor;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
 class PlayZoneTest extends TestCase
@@ -202,5 +203,49 @@ class PlayZoneTest extends TestCase
             ->assertSessionHas('error');
 
         $this->assertDatabaseMissing('rental_sessions', ['customer_name' => 'Budi']);
+    }
+
+    public function test_session_changes_sync_daily_summary_to_google_sheets(): void
+    {
+        Http::fake(['*' => Http::response(['ok' => true], 200)]);
+        config(['playzone.gsheet_webhook_url' => 'https://script.google.com/macros/s/test/exec']);
+
+        $this->actingAs($this->admin());
+        $unit = Unit::where('name', 'PS4-03')->firstOrFail();
+
+        $this->post("/unit/{$unit->id}/sesi", ['customer_name' => 'Sari', 'duration_minutes' => 60])
+            ->assertRedirect();
+
+        $session = RentalSession::where('customer_name', 'Sari')->firstOrFail();
+
+        $this->post("/sesi/{$session->id}/perpanjang", ['minutes' => 30])->assertRedirect();
+        $this->post("/sesi/{$session->id}/selesai")->assertRedirect();
+
+        Http::assertSentCount(3);
+        Http::assertSent(function ($request) {
+            return $request->url() === 'https://script.google.com/macros/s/test/exec'
+                && ($request['type'] ?? null) === 'daily_summary'
+                && ($request['row']['tanggal'] ?? null) === now()->format('Y-m-d');
+        });
+    }
+
+    public function test_riwayat_sync_sheets_sends_monthly_batch(): void
+    {
+        Http::fake(['*' => Http::response(['ok' => true], 200)]);
+        config(['playzone.gsheet_webhook_url' => 'https://script.google.com/macros/s/test/exec']);
+
+        $this->actingAs($this->admin());
+
+        $this->get('/riwayat')->assertOk()->assertSee('Sinkronkan ke Sheets');
+
+        $this->post('/riwayat/sync-sheets', ['bulan' => now()->format('Y-m')])
+            ->assertRedirect()
+            ->assertSessionHas('status');
+
+        Http::assertSent(function ($request) {
+            return ($request['type'] ?? null) === 'daily_summary_batch'
+                && ($request['bulan'] ?? null) === now()->format('Y-m')
+                && is_array($request['rows'] ?? null);
+        });
     }
 }

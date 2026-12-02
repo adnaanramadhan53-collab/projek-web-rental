@@ -54,14 +54,7 @@ class RentalSessionController extends Controller
             $unit->id,
         );
 
-        $sheetSync->sendTransaction(
-            $session,
-            $unit,
-            'Sewa Baru',
-            $minutes,
-            $price,
-            $request->user()?->name ?? 'Kasir',
-        );
+        $sheetSync->syncDailySummary($session->started_at);
 
         return $back->with('status', "Pembayaran ".Format::rupiah($price)." diterima. Sesi {$name} dimulai di {$unit->name}.");
     }
@@ -95,20 +88,13 @@ class RentalSessionController extends Controller
             $unit->id,
         );
 
-        $sheetSync->sendTransaction(
-            $rentalSession,
-            $unit,
-            'Perpanjang',
-            $minutes,
-            $extraPrice,
-            $request->user()?->name ?? 'Kasir',
-        );
+        $sheetSync->syncDailySummary($rentalSession->started_at);
 
         return $back->with('status', "Perpanjangan ".Format::duration($minutes)." diterima. Sesi {$unit->name} diperpanjang.");
     }
 
     /** "Selesai & bayar": tutup sesi dan bebaskan unit. */
-    public function finish(RentalSession $rentalSession): RedirectResponse
+    public function finish(RentalSession $rentalSession, GoogleSheetSync $sheetSync): RedirectResponse
     {
         $unit = $rentalSession->unit;
         $back = redirect()->to(route('unit.index').'#unit-'.$unit->id);
@@ -125,6 +111,8 @@ class RentalSessionController extends Controller
             "{$rentalSession->customer_name} selesai bermain di {$unit->name}. Total ".Format::rupiah($rentalSession->price).' sudah dibayar di awal.',
             $unit->id,
         );
+
+        $sheetSync->syncDailySummary($rentalSession->started_at);
 
         return $back->with('status', "Sesi {$unit->name} selesai. {$rentalSession->customer_name} sudah lunas sejak awal.");
     }

@@ -50,6 +50,7 @@ Route::middleware('auth')->group(function () {
     Route::middleware('admin')->group(function () {
         // Riwayat Pendapatan
         Route::get('/riwayat', [RiwayatController::class, 'index'])->name('riwayat.index');
+        Route::post('/riwayat/sync-sheets', [RiwayatController::class, 'syncSheets'])->name('riwayat.sync-sheets');
 
         // Jam Operasional (jadwal)
         Route::get('/jam-operasional', [OperatingHourController::class, 'index'])->name('jam.index');

@@ -3,36 +3,20 @@
 namespace App\Http\Controllers;
 
 use App\Models\RentalSession;
-use App\Support\Format;
+use App\Services\GoogleSheetSync;
+use Carbon\Carbon;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 class RiwayatController extends Controller
 {
-    public function index(Request $request): View
+    public function index(Request $request, GoogleSheetSync $sheetSync): View
     {
-        $bulan = $request->query('bulan', now()->format('Y-m'));
-
-        // Validasi format bulan
-        if (! preg_match('/^\d{4}-\d{2}$/', $bulan)) {
-            $bulan = now()->format('Y-m');
-        }
-
+        $bulan = $this->resolveMonth($request->query('bulan'));
         [$year, $month] = explode('-', $bulan);
 
-        // Kelompokkan sesi per hari dalam bulan yang dipilih
-        $rows = RentalSession::selectRaw(
-                'DATE(started_at) as tanggal,
-                 COUNT(*) as jumlah_sesi,
-                 SUM(price) as total_pendapatan,
-                 SUM(CASE WHEN finished_at IS NOT NULL THEN 1 ELSE 0 END) as selesai,
-                 SUM(CASE WHEN finished_at IS NULL THEN 1 ELSE 0 END) as aktif'
-            )
-            ->whereYear('started_at', $year)
-            ->whereMonth('started_at', $month)
-            ->groupByRaw('DATE(started_at)')
-            ->orderByRaw('DATE(started_at) DESC')
-            ->get();
+        $rows = $sheetSync->monthlySummaries($year, $month);
 
         $totalBulan = $rows->sum('total_pendapatan');
         $totalSesi  = $rows->sum('jumlah_sesi');
@@ -48,8 +32,43 @@ class RiwayatController extends Controller
             $bulanTersedia->prepend(now()->format('Y-m'));
         }
 
+        $gsheetConfigured = $sheetSync->isConfigured();
+
         return view('riwayat.index', compact(
-            'rows', 'totalBulan', 'totalSesi', 'bulan', 'bulanTersedia'
+            'rows', 'totalBulan', 'totalSesi', 'bulan', 'bulanTersedia', 'gsheetConfigured'
         ));
+    }
+
+    /** Sinkronkan seluruh ringkasan harian pada bulan terpilih ke Google Sheets. */
+    public function syncSheets(Request $request, GoogleSheetSync $sheetSync): RedirectResponse
+    {
+        $bulan = $this->resolveMonth($request->input('bulan'));
+        $back = redirect()->route('riwayat.index', ['bulan' => $bulan]);
+
+        if (! $sheetSync->isConfigured()) {
+            return $back->with('error', 'GSHEET_WEBHOOK_URL belum diatur di Environment Variables (Vercel / .env).');
+        }
+
+        $result = $sheetSync->syncMonth($bulan);
+        $label = Carbon::createFromFormat('Y-m', $bulan)->translatedFormat('F Y');
+
+        if (! $result['ok']) {
+            return $back->with('error', "Gagal menyinkronkan data bulan {$label} ke Google Sheets. Cek URL webhook Apps Script kamu.");
+        }
+
+        if ($result['count'] === 0) {
+            return $back->with('status', "Belum ada data pendapatan pada bulan {$label} untuk disinkronkan.");
+        }
+
+        return $back->with('status', "Berhasil menyinkronkan {$result['count']} hari data pendapatan bulan {$label} ke Google Sheets.");
+    }
+
+    private function resolveMonth(?string $bulan): string
+    {
+        if (is_string($bulan) && preg_match('/^\d{4}-\d{2}$/', $bulan)) {
+            return $bulan;
+        }
+
+        return now()->format('Y-m');
     }
 }
